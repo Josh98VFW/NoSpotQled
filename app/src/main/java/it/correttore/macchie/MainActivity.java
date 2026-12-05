@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
 
     private static final String[] MODES = {
             "POSIZIONE", "DIMENSIONE", "INTENSITÀ E SFUMATURA", "COLORE",
-            "MACCHIE", "SFONDO DI PROVA", "ATTIVA / DISATTIVA"
+            "MACCHIE", "SFONDO DI PROVA", "COLORE SFONDO", "ATTIVA / DISATTIVA"
     };
     private static final String[] HELP = {
             "Frecce: sposta la macchia",
@@ -35,7 +35,8 @@ public class MainActivity extends Activity {
             "▲ ▼ intensità   ◀ ▶ sfumatura del bordo",
             "◀ ▶ correzione colore (blu ↔ giallo)",
             "◀ ▶ scegli macchia   ▲ aggiungi   ▼ elimina",
-            "▲ ▼ grigio di prova   ◀ ▶ confronto con/senza correzione",
+            "▲ ▼ luminosità sfondo   ◀ ▶ confronto con/senza correzione",
+            "◀ ▶ cambia colore dello sfondo di prova",
             "Qualsiasi freccia: attiva o disattiva la correzione"
     };
 
@@ -164,7 +165,12 @@ public class MainActivity extends Activity {
                 if (dy != 0) config.testGray = Math.max(0, Math.min(255, config.testGray - dy * Math.round(acc)));
                 if (dx != 0 && rep == 0) showCorrection = !showCorrection;
                 break;
-            case 6: // on/off
+            case 6: // colore dello sfondo di prova
+                if (rep > 0 || dx == 0) break;
+                int nc = Config.TEST_COLORS.length;
+                config.testColor = (config.testColor + dx + nc) % nc;
+                break;
+            case 7: // on/off
                 if (rep > 0) break;
                 config.enabled = !config.enabled;
                 if (config.enabled && !Settings.canDrawOverlays(this)) openOverlaySettings();
@@ -191,7 +197,8 @@ public class MainActivity extends Activity {
         @Override
         protected void onDraw(Canvas canvas) {
             int g = config.testGray;
-            canvas.drawColor(Color.rgb(g, g, g));
+            float[] k = Config.TEST_COLORS[config.testColor];
+            canvas.drawColor(Color.rgb(Math.round(g * k[0]), Math.round(g * k[1]), Math.round(g * k[2])));
             if (showCorrection) super.onDraw(canvas);
 
             Point scr = screenSize();
@@ -235,7 +242,7 @@ public class MainActivity extends Activity {
                     "Macchia %d/%d   intensità %.0f%%   sfumatura %.0f%%   colore %+.2f",
                     config.selected + 1, config.spots.size(),
                     s.intensity * 100, s.softness * 100, s.tint);
-            String l3 = "Correzione: " + state + "   grigio prova " + config.testGray + cmp
+            String l3 = "Correzione: " + state + "   sfondo " + Config.TEST_COLOR_NAMES[config.testColor] + " " + config.testGray + cmp
                     + "   Indietro = salva ed esci";
             if (!perm) {
                 return new String[]{l0, l1, l2, l3,

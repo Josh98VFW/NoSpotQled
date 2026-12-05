@@ -62,7 +62,18 @@ public final class Config {
 
     public boolean enabled = true;
     /** Livello di grigio dello sfondo di prova nella schermata di calibrazione (0..255). */
-    public int testGray = 40;
+    public int testGray = 230;
+    /** Colore dello sfondo di prova: indice in TEST_COLORS (1 = azzurro). */
+    public int testColor = 1;
+
+    /** Colori disponibili per lo sfondo di prova: nome e peso di rosso, verde, blu. */
+    public static final String[] TEST_COLOR_NAMES = {
+            "Grigio", "Azzurro", "Blu", "Ciano", "Verde", "Giallo", "Rosso", "Magenta"
+    };
+    public static final float[][] TEST_COLORS = {
+            {1f, 1f, 1f}, {0.55f, 0.85f, 1f}, {0.2f, 0.35f, 1f}, {0.3f, 1f, 1f},
+            {0.3f, 1f, 0.4f}, {1f, 0.95f, 0.4f}, {1f, 0.25f, 0.25f}, {1f, 0.4f, 1f}
+    };
     public int selected = 0;
     public final List<Spot> spots = new ArrayList<>();
 
@@ -73,7 +84,8 @@ public final class Config {
             try {
                 JSONObject o = new JSONObject(json);
                 c.enabled = o.optBoolean("enabled", true);
-                c.testGray = o.optInt("gray", 40);
+                c.testGray = o.optInt("gray2", 230);
+                c.testColor = o.optInt("bgc", 1);
                 c.selected = o.optInt("sel", 0);
                 JSONArray arr = o.optJSONArray("spots");
                 if (arr != null) {
@@ -87,6 +99,7 @@ public final class Config {
         }
         if (c.spots.isEmpty()) c.spots.add(new Spot());
         c.selected = Math.max(0, Math.min(c.selected, c.spots.size() - 1));
+        if (c.testColor < 0 || c.testColor >= TEST_COLORS.length) c.testColor = 1;
         return c;
     }
 
@@ -94,7 +107,8 @@ public final class Config {
         try {
             JSONObject o = new JSONObject();
             o.put("enabled", enabled);
-            o.put("gray", testGray);
+            o.put("gray2", testGray);
+            o.put("bgc", testColor);
             o.put("sel", selected);
             JSONArray arr = new JSONArray();
             for (Spot s : spots) arr.put(s.toJson());
