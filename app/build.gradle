@@ -10,15 +10,25 @@ android {
         applicationId 'it.correttore.macchie'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    // Chiave fissa: ogni compilazione è firmata allo stesso modo, così i nuovi APK
+    // si installano come aggiornamento senza disinstallare.
+    signingConfigs {
+        fissa {
+            storeFile file('correttore.jks')
+            storePassword 'correttore'
+            keyAlias 'correttore'
+            keyPassword 'correttore'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Firmata con la chiave di debug così l'APK si installa subito senza creare un keystore.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.fissa
         }
     }
 
