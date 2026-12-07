@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         OverlayService.setSuspended(false);
         if (config.enabled && Settings.canDrawOverlays(this)) {
             try { OverlayService.start(this); } catch (RuntimeException ignored) { }
+            KeepAliveJob.schedule(this);
         }
         super.onPause();
     }

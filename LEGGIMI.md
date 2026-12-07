@@ -43,7 +43,8 @@ Apri **Correttore Macchie**: compare uno sfondo grigio uniforme. **OK** cambia m
 | Intensità e sfumatura | ▲ ▼ quanto scurisce, ◀ ▶ quanto è morbido il bordo |
 | Colore | ◀ ▶ se la macchia è azzurrina vai verso + (giallo), se è gialla verso − |
 | Macchie | ◀ ▶ scegli, ▲ aggiungi, ▼ elimina (se le zone chiare sono più di una) |
-| Sfondo di prova | ▲ ▼ grigio più chiaro o più scuro, ◀ ▶ confronto con e senza correzione |
+| Sfondo di prova | ▲ ▼ sfondo più chiaro o più scuro, ◀ ▶ confronto con e senza correzione |
+| Colore sfondo | ◀ ▶ grigio, azzurro, blu, ciano, verde, giallo, rosso, magenta |
 | Attiva / disattiva | qualsiasi freccia |
 
 Consigli:
@@ -54,3 +55,13 @@ Consigli:
 - Sui contenuti HDR la retroilluminazione sale: se la macchia torna visibile, alza un po' l'intensità.
 
 La correzione si riattiva da sola quando accendi il TV. Se un aggiornamento del firmware la spegne, riapri l'app.
+
+## 5. Evitare che il sistema chiuda l'app (consigliato)
+Una volta sola, dal PC con ADB:
+```
+adb shell dumpsys deviceidle whitelist +it.correttore.macchie
+adb shell cmd appops set it.correttore.macchie RUN_ANY_IN_BACKGROUND allow
+adb shell cmd appops set it.correttore.macchie RUN_IN_BACKGROUND allow
+```
+L'app comunque si riavvia da sola: all'accensione, quando lo schermo esce dallo standby,
+se viene chiusa dalle app recenti e con un controllo automatico ogni 15 minuti.

@@ -6,7 +6,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
+import android.content.BroadcastReceiver;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.os.Build;
@@ -29,6 +31,19 @@ public class OverlayService extends Service implements SharedPreferences.OnShare
     private WindowManager wm;
     private SpotView view;
     private boolean attached;
+    private boolean stoppingOnPurpose;
+
+    /** Allo schermo che si riaccende (uscita dallo standby) rimette la velatura se il sistema l'ha tolta. */
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (attached) {
+                try { wm.removeView(view); } catch (RuntimeException ignored) { }
+                attached = false;
+            }
+            refresh();
+        }
+    };
 
     public static void start(Context ctx) {
         Intent i = new Intent(ctx, OverlayService.class);
@@ -48,6 +63,11 @@ public class OverlayService extends Service implements SharedPreferences.OnShare
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         view = new SpotView(this);
         Config.prefs(this).registerOnSharedPreferenceChangeListener(this);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        f.addAction(Intent.ACTION_CONFIGURATION_CHANGED);
+        registerReceiver(screenReceiver, f);
+        KeepAliveJob.schedule(this);
         refresh();
     }
 
@@ -79,6 +99,7 @@ public class OverlayService extends Service implements SharedPreferences.OnShare
             attached = false;
         }
         if (!c.enabled) {
+            stoppingOnPurpose = true;
             stopSelf();
         }
     }
@@ -124,8 +145,20 @@ public class OverlayService extends Service implements SharedPreferences.OnShare
         }
     }
 
+    /** Se l'app viene chiusa dalla lista delle recenti, il servizio si riavvia subito. */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (Config.load(this).enabled) {
+            try { start(this); } catch (RuntimeException ignored) { }
+        }
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override
     public void onDestroy() {
+        try { unregisterReceiver(screenReceiver); } catch (RuntimeException ignored) { }
+        // Fermato dal sistema e non da noi: chiede al JobScheduler di riavviarlo a breve.
+        if (!stoppingOnPurpose && Config.load(this).enabled) KeepAliveJob.schedule(this);
         Config.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
         if (attached) {
             try { wm.removeView(view); } catch (RuntimeException ignored) { }

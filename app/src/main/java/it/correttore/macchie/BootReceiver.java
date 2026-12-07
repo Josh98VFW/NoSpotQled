@@ -9,6 +9,7 @@ import android.provider.Settings;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        KeepAliveJob.schedule(ctx);
         if (Config.load(ctx).enabled && Settings.canDrawOverlays(ctx)) {
             try {
                 OverlayService.start(ctx);
